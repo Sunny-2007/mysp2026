@@ -55,16 +55,26 @@ typedef struct {
     size_t cap; //size of buf
     size_t start; //next start
     size_t scanned; //have scanned
-    enum {COMMAND, PARENT_PIPE, CHILD_PIPE, CONSULT} role; //從哪邊讀取
+    enum {COMMAND, PARENT_PIPE, CHILD_PIPE, CONSULT, PARENT_WRITE, CHILD_WRITE} role; //從哪邊讀取
     int child_slot; //這個連線在 child table 的 index 是什麼
     Consultant* consult;
 }Conn;
+
+typedef struct {
+    //0 ≤ sent ≤ len ≤ cap
+    //sent == len 送完
+    char*  buf;
+    size_t len; //buf 裡目前有幾個 byte
+    size_t cap; //size of buf
+    size_t sent; //next start  
+}Out_Buff;
 
 typedef struct {
     int   in_use;
     pid_t pid;
     int   write_fd; //parent to child
     int   read_fd; //child to parent
+    Out_Buff ob;
 }Child;
 
 
@@ -84,6 +94,7 @@ enum input_status {
     INPUT_DATA = 1,
     INPUT_RETRY = 2
 };
+
 int conn_read(Conn* c);
 void conn_init(Conn* c, int fd);
 void conn_free(Conn* c);
@@ -99,8 +110,13 @@ int answer_handler(Command *cmd);
 int update_handler(Command *cmd);
 
 int drain_lines(Conn* c);
-int drain_consultant(Conn* c);
+int drain_consultant(Conn* c); 
+int conn_reserve(Conn* c, size_t need);
 
+int out_send(Out_Buff* ob, int fd);
+int out_reserve(Out_Buff* ob, size_t need);
+int out_flush(Out_Buff* ob, int fd);
+int out_append(Out_Buff* ob, char* data, size_t need);
 
 int add_fd(int fd, short events, int role);
 int remove_fd(int i);
@@ -117,4 +133,7 @@ int deliver(Origin* origin, char* hash, size_t hash_len, char* value, size_t val
 int pending_add(const char *hash, size_t hash_len, Origin *ori);
 int pending_take(const char *hash, size_t hash_len, Origin *out);
 int start_consultant(Consultant* consult);
+int set_pollout(int fd, int on);
+int set_nonblock(int fd);
+
 #endif // SP_H

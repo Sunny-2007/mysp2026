@@ -11,6 +11,7 @@
 #include <sys/stat.h>
 #include <stdbool.h>
 #include <fcntl.h>
+#include <signal.h>
 #define CH_MAX 35
 Conn conns[MAX_FDS];   // 跟 fds[] 用同一個 index
 struct pollfd fds[MAX_FDS];
@@ -23,6 +24,7 @@ int read_parent = -1; //parent -> child (downpipe)
 int write_parent = -1; //child -> parent (uppipe)
 int is_main;
 short event = POLLIN | POLLHUP;
+Out_Buff parent_out;
 
 Entry* head; //local table 存key:value
 Pending* phead;
@@ -36,11 +38,12 @@ int main(int argc, char *argv[]) {
       fprintf(stderr, "Usage: ./sp\n");
       return 1;
     }
-  
+
     // TODO: Determine whether the current process is SP main.
     //       After that, you may want to make the following code the same for both
     //       SP main and SP child processes. Therefore, you will set some
     //       variables here.
+    signal(SIGPIPE, SIG_IGN);
     pro = argv[0];
     is_main = (getenv("SP_CHILD") == NULL);
     // end TODO
@@ -75,7 +78,8 @@ int main(int argc, char *argv[]) {
         read_parent = 0;
         write_parent = 1;
         add_fd(read_parent, event, PARENT_PIPE);
-
+        set_nonblock(write_parent);
+        add_fd(write_parent, 0, PARENT_WRITE);
     }
     while (1) {
         int ret = poll(fds, nfds, -1);
@@ -89,7 +93,26 @@ int main(int argc, char *argv[]) {
         // end TODO
         bool break_while = 0;
         for(int i = nfds - 1; i >= 0; --i) {
-            if(fds[i].revents & POLLIN || fds[i].revents & POLLHUP ) {
+            if (conns[i].role == CHILD_WRITE || conns[i].role == PARENT_WRITE) {
+                if(fds[i].revents & POLLOUT) {
+                    Out_Buff* ob;
+                    if(conns[i].role == PARENT_WRITE) {
+                        ob = &parent_out;
+                    }
+                    else if(conns[i].role == CHILD_WRITE) {
+                        ob = &child_table[conns[i].child_slot].ob;
+                    }
+                    int status = out_flush(ob, fds[i].fd);
+                    if(status == 0 || status == -1) {
+                        fds[i].events &= ~POLLOUT ; 
+                    } 
+                    
+                } 
+                if(fds[i].revents & POLLERR || fds[i].revents & POLLNVAL ) {
+                    fds[i].events &= ~POLLOUT;
+                }
+            } 
+            else if(fds[i].revents & POLLIN || fds[i].revents & POLLHUP ) {
                 int status = conn_read(&conns[i]);
                 if(status == INPUT_DATA) {
                     if(conns[i].role == CONSULT) {
@@ -119,10 +142,21 @@ int main(int argc, char *argv[]) {
                         break;
                     }
                     else if (conns[i].role == CHILD_PIPE){
-
-                        waitpid(child_table[conns[i].child_slot].pid, NULL, 0);
-                        close(child_table[conns[i].child_slot].write_fd);                        child_table[conns[i].child_slot].in_use = 0;                        
+                        int slot = conns[i].child_slot;
                         remove_fd(i);
+                        waitpid(child_table[slot].pid, NULL, 0);                   
+                        for(int f = 0; f < nfds; ++f) {
+                            if(fds[f].fd == child_table[slot].write_fd){
+                                remove_fd(f);
+                                break;
+                            }
+                        }                   
+                        child_table[slot].in_use = 0;   
+                        free(child_table[slot].ob.buf);
+                        child_table[slot].ob.cap = 0;
+                        child_table[slot].ob.len = 0;  
+                        child_table[slot].ob.sent = 0;     
+                        child_table[slot].ob.buf = NULL;            
                     }
                     break;            
                 }
@@ -228,7 +262,7 @@ int create_handler(Command *cmd) {
         close(downpipe[1]);
         return -1;
     }
-    if(pid == 0) { //child //uppipe p[1]; downpipe p[0]
+    if(pid == 0) { //child //uppipe[1]; downpipe[0]
         setenv("SP_CHILD", "1", 1);
         setenv("CMD_FIFO", cmdfifo, 1);
         setenv("REPLY_FIFO", repfifo, 1);
@@ -240,7 +274,7 @@ int create_handler(Command *cmd) {
             perror("execv");
             _exit(1);
         }
-    }else { //parent //uppipe[0]; downpipef[1]
+    }else { //parent //uppipe[0]; downpipe[1]
         close(uppipe[1]);
         close(downpipe[0]);
         int slot = -1;
@@ -254,8 +288,11 @@ int create_handler(Command *cmd) {
             break;
         }
         int idx = add_fd(uppipe[0], event, CHILD_PIPE);
-        conns[idx].role = CHILD_PIPE;
         conns[idx].child_slot = slot;
+        set_nonblock(downpipe[1]);
+        idx = add_fd(downpipe[1], 0, CHILD_WRITE);
+        conns[idx].child_slot = slot;
+
     }
     return 0;
 }
@@ -392,11 +429,12 @@ int lookup(Command* cmd, Origin* origin) { //
         return 0;
     } else {//如果不是 sp main:問 parent
         pending_add(cmd->arg1, cmd->arg1_len, origin);
-        write_all(write_parent, "Q ", 2);
-        write_all(write_parent, cmd->arg1, cmd->arg1_len);
-        write_all(write_parent, " ", 1);
-        write_all(write_parent, cmd->arg2, cmd->arg2_len);
-        write_all(write_parent, "\n", 1);
+        out_append(&parent_out, "Q ", 2);
+        out_append(&parent_out, cmd->arg1, cmd->arg1_len);
+        out_append(&parent_out, " ", 1);
+        out_append(&parent_out, cmd->arg2, cmd->arg2_len);
+        out_append(&parent_out, "\n", 1);
+        out_send(&parent_out, write_parent);
     }
     return 0;
 }
@@ -409,12 +447,12 @@ int deliver(Origin* origin, char* hash, size_t hash_len, char* value, size_t val
         write_all(reply_fifo, "\n", 1);
     }
     else {
-        write_all(child_table[origin->slot].write_fd, "A", 1);
-        write_all(child_table[origin->slot].write_fd, " ", 1);
-        write_all(child_table[origin->slot].write_fd, hash,hash_len);
-        write_all(child_table[origin->slot].write_fd, " ", 1);
-        write_all(child_table[origin->slot].write_fd, value, value_len);
-        write_all(child_table[origin->slot].write_fd, "\n", 1);     
+        out_append(&child_table[origin->slot].ob, "A ", 2);
+        out_append(&child_table[origin->slot].ob, hash,hash_len);
+        out_append(&child_table[origin->slot].ob, " ", 1);
+        out_append(&child_table[origin->slot].ob, value, value_len);
+        out_append(&child_table[origin->slot].ob, "\n", 1);     
+        out_send(&child_table[origin->slot].ob, child_table[origin->slot].write_fd);
     }
     return 0;
 }
@@ -492,7 +530,7 @@ void conn_free(Conn* c) {
     return;   
 }
 
-bool conn_reserve(Conn* c, size_t need) {
+int conn_reserve(Conn* c, size_t need) {
     if(c->cap - c->len >= need) return true;
     size_t now_c = c->cap? c->cap : BUF_SIZE;
     while(now_c - c->len < need) {
@@ -824,5 +862,93 @@ int set_cloexec(int fd) {
 
     flags |= FD_CLOEXEC;             // 加上 close-on-exec
     if (fcntl(fd, F_SETFD, flags) == -1) { perror("fcntl F_SETFD"); return -1; } 
+    return 0;
+}
+
+int out_send(Out_Buff* ob, int fd) {
+    int ret = out_flush(ob, fd);
+    if(ret == 1) {
+        set_pollout(fd, 1);
+    }
+    else {
+        set_pollout(fd, 0);
+    }
+    return 0;
+}
+int out_flush(Out_Buff* ob, int fd) {
+    while(ob->sent < ob->len) {
+        ssize_t ret = write(fd, ob->buf + ob->sent, ob->len - ob->sent);
+        if(ret == -1) {
+            if(errno == EINTR) continue;
+            if(errno == EAGAIN) return 1;
+            ob->sent = 0;
+            ob->len = 0;
+            return -1;
+        }
+        ob->sent += ret;
+    }
+    return 0;
+}
+
+int out_reserve(Out_Buff* ob, size_t need) {
+    if (ob->sent == ob->len) {
+        ob->sent = 0;
+        ob->len = 0;
+    }
+    if(ob->sent > 0) {
+        memmove(ob->buf, ob->buf + ob->sent, ob->len - ob->sent);
+        ob->len -= ob->sent;
+        ob->sent = 0;
+    }
+    if(ob->cap - ob->len >= need) return true;
+    size_t now_ob = ob->cap? ob->cap : BUF_SIZE;
+    while(now_ob - ob->len < need) {
+        now_ob *= 2;
+    }
+    void* tmp = realloc(ob->buf, now_ob);
+    if(tmp == NULL) {
+        return false;
+    }
+    ob->buf = tmp;
+    ob->cap = now_ob;
+
+    return true;
+}
+
+int out_append(Out_Buff* ob, char* data, size_t need) {
+    if(!out_reserve(ob, need)) return -1;
+    memcpy(ob->buf + ob->len, data, need);
+    ob->len += need;
+    return 0;
+}
+
+int set_pollout(int fd, int on) {
+    for(int i = 0; i < nfds; ++i) {
+        if(fds[i].fd != fd) continue;
+        short ev = fds[i].events;
+        if(on == 1) {
+            ev |= POLLOUT;
+        }
+        else {
+            ev &= ~POLLOUT; 
+        }
+        fds[i].events = ev;
+        return 0;
+    }
+    return -1;
+}
+
+int set_nonblock(int fd) {
+    int lock = fcntl(fd, F_GETFL);
+    if(lock == -1) {
+        perror("fcntl");
+        return -1;
+    }
+    lock |= O_NONBLOCK;
+    int ret = fcntl(fd, F_SETFL, lock);
+    if(ret == -1) {
+        perror("fcntl");
+        return -1;
+    }
     return 0;
 }
