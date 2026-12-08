@@ -1,0 +1,23 @@
+Worker 0 created
+Task 0 created
+Task 1 created
+Task 2 created
+Task 3 created
+Task 4 created
+[Worker 0]Task 0 (Adder): Waiting for target#4 value...
+[Worker 0]Task 1 (Adder): Waiting for target#4 value...
+[Worker 0]Task 2 (Adder): Waiting for target#4 value...
+[Worker 0]Task 3 (Factorial): 1! = 1
+[Worker 0]Task 3 (Factorial): 2! = 2
+[Worker 0]Task 3 (Factorial): 3! = 6
+[Worker 0]Task 4 (Fibonacci): f(1) = 1
+[Worker 0]Task 4 (Fibonacci): f(2) = 1
+[Worker 0]Task 4 (Fibonacci): f(3) = 2
+[Worker 0]Task 4 (Fibonacci): f(4) = 3
+[Worker 0]Task 0 (Adder): Waiting for target#4 value...
+[Worker 0]Task 0 (Adder): target#4 + target#4 = 6
+[Worker 0]Task 1 (Adder): Waiting for target#3 value...
+[Worker 0]Task 1 (Adder): target#4 + target#3 = 9
+[Worker 0]Task 2 (Adder): Waiting for target#4 value...
+[Worker 0]Task 2 (Adder): target#4 + target#4 = 6
+All tasks have completed. Exiting program.

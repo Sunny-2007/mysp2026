@@ -1,0 +1,70 @@
+Worker 0 created
+Task 0 created
+Task 1 created
+Task 2 created
+[Worker 0]Task 0 (Fibonacci): f(1) = 1
+[Worker 0]Task 0 (Fibonacci): f(2) = 1
+[Worker 0]Task 0 (Fibonacci): f(3) = 2
+[Worker 0]Task 0 (Fibonacci): f(4) = 3
+[Worker 0]Task 0 (Fibonacci): f(5) = 5
+[Worker 0]Task 0 (Fibonacci): f(6) = 8
+[Worker 0]Task 0 (Fibonacci): f(7) = 13
+[Worker 0]Task 0 (Fibonacci): f(8) = 21
+[Worker 0]Task 0 (Fibonacci): f(9) = 34
+[Worker 0]Task 0 (Fibonacci): f(10) = 55
+[Worker 0]Task 0 (Fibonacci): f(11) = 89
+[Worker 0]Task 0 (Fibonacci): f(12) = 144
+[Worker 0]Task 0 (Fibonacci): f(13) = 233
+[Worker 0]Task 0 (Fibonacci): f(14) = 377
+[Worker 0]Task 0 (Fibonacci): f(15) = 610
+[Worker 0]Task 0 (Fibonacci): f(16) = 987
+[Worker 0]Task 0 (Fibonacci): f(17) = 1597
+[Worker 0]Task 0 (Fibonacci): f(18) = 2584
+[Worker 0]Task 0 (Fibonacci): f(19) = 4181
+[Worker 0]Task 0 (Fibonacci): f(20) = 6765
+[Worker 0]Task 0 (Fibonacci): f(21) = 10946
+[Worker 0]Task 0 (Fibonacci): f(22) = 17711
+[Worker 0]Task 0 (Fibonacci): f(23) = 28657
+[Worker 0]Task 0 (Fibonacci): f(24) = 46368
+[Worker 0]Task 0 (Fibonacci): f(25) = 75025
+[Worker 0]Task 0 (Fibonacci): f(26) = 121393
+[Worker 0]Task 0 (Fibonacci): f(27) = 196418
+[Worker 0]Task 0 (Fibonacci): f(28) = 317811
+[Worker 0]Task 0 (Fibonacci): f(29) = 514229
+[Worker 0]Task 0 (Fibonacci): f(30) = 832040
+[Worker 0]Task 1 (Factorial): 1! = 1
+[Worker 0]Task 1 (Factorial): 2! = 2
+[Worker 0]Task 1 (Factorial): 3! = 6
+[Worker 0]Task 1 (Factorial): 4! = 24
+[Worker 0]Task 1 (Factorial): 5! = 120
+[Worker 0]Task 1 (Factorial): 6! = 720
+[Worker 0]Task 1 (Factorial): 7! = 5040
+[Worker 0]Task 1 (Factorial): 8! = 40320
+[Worker 0]Task 1 (Factorial): 9! = 362880
+[Worker 0]Task 1 (Factorial): 10! = 3628800
+[Worker 0]Task 2 (Prime): Found #1 -> 2
+[Worker 0]Task 2 (Prime): Found #2 -> 3
+[Worker 0]Task 2 (Prime): Found #3 -> 5
+[Worker 0]Task 2 (Prime): Found #4 -> 7
+[Worker 0]Task 2 (Prime): Found #5 -> 11
+[Worker 0]Task 2 (Prime): Found #6 -> 13
+[Worker 0]Task 2 (Prime): Found #7 -> 17
+[Worker 0]Task 2 (Prime): Found #8 -> 19
+[Worker 0]Task 2 (Prime): Found #9 -> 23
+[Worker 0]Task 2 (Prime): Found #10 -> 29
+[Worker 0]Task 2 (Prime): Found #11 -> 31
+[Worker 0]Task 2 (Prime): Found #12 -> 37
+[Worker 0]Task 2 (Prime): Found #13 -> 41
+[Worker 0]Task 2 (Prime): Found #14 -> 43
+[Worker 0]Task 2 (Prime): Found #15 -> 47
+[Worker 0]Task 2 (Prime): Found #16 -> 53
+[Worker 0]Task 2 (Prime): Found #17 -> 59
+[Worker 0]Task 2 (Prime): Found #18 -> 61
+[Worker 0]Task 2 (Prime): Found #19 -> 67
+[Worker 0]Task 2 (Prime): Found #20 -> 71
+[Worker 0]Task 2 (Prime): Found #21 -> 73
+[Worker 0]Task 2 (Prime): Found #22 -> 79
+[Worker 0]Task 2 (Prime): Found #23 -> 83
+[Worker 0]Task 2 (Prime): Found #24 -> 89
+[Worker 0]Task 2 (Prime): Found #25 -> 97
+All tasks have completed. Exiting program.

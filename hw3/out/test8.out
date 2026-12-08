@@ -1,0 +1,28 @@
+Worker 0 created
+Worker 1 created
+Task 0 created
+Task 1 created
+Task 2 created
+Task 3 created
+Task 4 created
+[Worker 0]Task 0 (Adder): Waiting for target#1 value...
+[Worker 1]Task 1 (Adder): Waiting for target#3 value...
+[Worker 0]Task 2 (Fibonacci): f(1) = 1
+[Worker 0]Task 2 (Fibonacci): f(2) = 1
+[Worker 0]Task 2 (Fibonacci): f(3) = 2
+[Worker 0]Task 2 (Fibonacci): f(4) = 3
+[Worker 0]Task 2 (Fibonacci): f(5) = 5
+[Worker 1]Task 3 (Factorial): 1! = 1
+[Worker 1]Task 3 (Factorial): 2! = 2
+[Worker 1]Task 3 (Factorial): 3! = 6
+[Worker 1]Task 3 (Factorial): 4! = 24
+[Worker 0]Task 4 (Prime): Found #1 -> 2
+[Worker 0]Task 4 (Prime): Found #2 -> 3
+[Worker 0]Task 4 (Prime): Found #3 -> 5
+[Worker 0]Task 4 (Prime): Found #4 -> 7
+[Worker 0]Task 4 (Prime): Found #5 -> 11
+[Worker 1]Task 1 (Adder): Waiting for target#4 value...
+[Worker 1]Task 1 (Adder): target#3 + target#4 = 35
+[Worker 0]Task 0 (Adder): Waiting for target#2 value...
+[Worker 0]Task 0 (Adder): target#1 + target#2 = 40
+All tasks have completed. Exiting program.

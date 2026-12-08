@@ -1,0 +1,15 @@
+Worker 0 created
+Worker 1 created
+Worker 2 created
+Worker 3 created
+Task 0 created
+Task 1 created
+[Worker 0]Task 0 (Factorial): 1! = 1
+[Worker 0]Task 0 (Factorial): 2! = 2
+[Worker 0]Task 0 (Factorial): 3! = 6
+[Worker 0]Task 0 (Factorial): 4! = 24
+[Worker 1]Task 1 (Fibonacci): f(1) = 1
+[Worker 1]Task 1 (Fibonacci): f(2) = 1
+[Worker 1]Task 1 (Fibonacci): f(3) = 2
+[Worker 1]Task 1 (Fibonacci): f(4) = 3
+All tasks have completed. Exiting program.

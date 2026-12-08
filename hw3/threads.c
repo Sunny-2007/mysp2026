@@ -54,6 +54,7 @@ void worker_main(int worker_id) {
             // Find nth prime
             // TODO:
             // x: number has been iterated
+            // printf("here!!!\n");
             CURRENT_TASK->i++;
             if (CURRENT_TASK->i == 1) {
                 CURRENT_TASK->x = 2;
@@ -71,7 +72,7 @@ void worker_main(int worker_id) {
                         break;
                 }
             }
-            printf("[Worker %d]Task %d (Factorial): %d! = %d\n",
+            printf("[Worker %d]Task %d (Prime): Found #%d -> %d\n",
                    CURRENT_WORKER_ID, CURRENT_TASK->id, CURRENT_TASK->i,
                    CURRENT_TASK->x);
             sleep(1);
@@ -84,13 +85,22 @@ void worker_main(int worker_id) {
             // Adder
             // TODO:
             int a = CURRENT_TASK->arg >> 16;  
-            int b = CURRENT_TASK->arg & 0xFFFF;   
-            printf("[Worker %d]Task %d (Adder): Waiting for target#%d value...\n",
-                   CURRENT_WORKER_ID, CURRENT_TASK->id, a);
-            worker_join(a);
-            printf("[Worker %d]Task %d (Adder): Waiting for target#%d value...\n",
-                   CURRENT_WORKER_ID, CURRENT_TASK->id, b);
-            worker_join(b);           
+            int b = CURRENT_TASK->arg & 0xFFFF;
+            if(CURRENT_TASK->i == 0) {
+                CURRENT_TASK->i++;
+                printf("[Worker %d]Task %d (Adder): Waiting for target#%d value...\n",
+                    CURRENT_WORKER_ID, CURRENT_TASK->id, a);
+                worker_join(a);
+            }   
+            if(CURRENT_TASK->i == 1) {
+                CURRENT_TASK->i++;
+                printf("[Worker %d]Task %d (Adder): Waiting for target#%d value...\n",
+                    CURRENT_WORKER_ID, CURRENT_TASK->id, b);
+                worker_join(b);
+            }
+            int sum = task_return_values[a] + task_return_values[b];
+            printf("[Worker %d]Task %d (Adder): target#%d + target#%d = %d\n", CURRENT_WORKER_ID, CURRENT_TASK->id, a, b, sum);     
+            worker_return(sum);
         } else {
             fprintf(stderr, "Error: Unknown task type %d.\n",
                     CURRENT_TASK->type);

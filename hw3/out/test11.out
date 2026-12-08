@@ -1,0 +1,49 @@
+Worker 0 created
+Worker 1 created
+Worker 2 created
+Task 0 created
+Task 1 created
+Task 2 created
+Task 3 created
+Task 4 created
+Task 5 created
+[Worker 0]Task 0 (Fibonacci): f(1) = 1
+Caught SIGALRM
+[Worker 1]Task 1 (Factorial): 1! = 1
+Caught SIGALRM
+[Worker 2]Task 2 (Prime): Found #1 -> 2
+Caught SIGALRM
+[Worker 0]Task 0 (Fibonacci): f(2) = 1
+Caught SIGALRM
+[Worker 1]Task 1 (Factorial): 2! = 2
+Caught SIGALRM
+[Worker 2]Task 2 (Prime): Found #2 -> 3
+Caught SIGALRM
+[Worker 0]Task 0 (Fibonacci): f(3) = 2
+Caught SIGALRM
+[Worker 1]Task 1 (Factorial): 3! = 6
+Caught SIGALRM
+[Worker 2]Task 2 (Prime): Found #3 -> 5
+Caught SIGALRM
+[Worker 0]Task 0 (Fibonacci): f(4) = 3
+Caught SIGALRM
+[Worker 1]Task 1 (Factorial): 4! = 24
+Caught SIGALRM
+[Worker 2]Task 2 (Prime): Found #4 -> 7
+Caught SIGALRM
+[Worker 0]Task 0 (Fibonacci): f(5) = 5
+[Worker 1]Task 1 (Factorial): 5! = 120
+[Worker 2]Task 2 (Prime): Found #5 -> 11
+[Worker 0]Task 3 (Fibonacci): f(1) = 1
+Caught SIGALRM
+[Worker 1]Task 4 (Factorial): 1! = 1
+Caught SIGALRM
+[Worker 2]Task 5 (Adder): Waiting for target#0 value...
+[Worker 2]Task 5 (Adder): target#0 + target#1 = 125
+[Worker 0]Task 3 (Fibonacci): f(2) = 1
+Caught SIGALRM
+[Worker 1]Task 4 (Factorial): 2! = 2
+Caught SIGALRM
+[Worker 0]Task 3 (Fibonacci): f(3) = 2
+[Worker 1]Task 4 (Factorial): 3! = 6
+All tasks have completed. Exiting program.

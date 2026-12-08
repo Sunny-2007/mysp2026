@@ -152,7 +152,8 @@ int main(int argc, char *argv[]) {
         workers[i]->has_job = 0;
         workers[i]->current_task = NULL;
         assign_jmp_buf(&workers[i]->tmp_env, NULL);
-        worker_create(i); 
+        worker_create(i);
+        printf("Worker %d created\n", workers[i]->worker_id);
     }
 
     for (int i = 0; i < num_task; i++) {

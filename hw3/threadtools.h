@@ -50,6 +50,9 @@ extern sigset_t base_mask, tstp_mask, alrm_mask;
 
 void sighandler(int signo);
 void scheduler();
+void put_task(struct tcb *t);
+struct tcb *take_task();
+void allocate_task();
 
 // Signals are only unmasked and handled during worker_yield().
 
@@ -57,54 +60,83 @@ void scheduler();
 // 因為其他 task 可能繼承這個 env，並預期進入下一輪worker迴圈。
 
 // TODO:
-#define tcb_create(_type, _id, _arg, _init_priority)                           \
-    do {                                                                       \
-        struct tcb *new_task = malloc(sizeof(struct tcb));                     \
-        new_task->id = _id;                                                    \
-        new_task->type = _type;                                                \
-        new_task->arg = _arg;                                                  \
-        new_task->priority = _init_priority;                                   \
-        new_task->i = 0;                                                       \
-        new_task->x = 0;                                                       \
-        new_task->y = 0;                                                       \
-        new_task->z = 0;                                                       \
-        new_task->waiting_for = -1;                                            \
-        new_task->return_value = 0;                                            \
-        new_task->has_env = 0;                                                 \
-        new_task->completed = 0;                                               \
-        if (new_task->priority == 0)                                           \
-            enqueue(&ready_queue_high, new_task);                              \
-        else                                                                   \
-            enqueue(&ready_queue_low, new_task);                               \
+#define tcb_create(_type, _id, _arg, _init_priority)                                               \
+    do {                                                                                           \
+        struct tcb *new_task = malloc(sizeof(struct tcb));                                         \
+        new_task->id = _id;                                                                        \
+        new_task->type = _type;                                                                    \
+        new_task->arg = _arg;                                                                      \
+        new_task->priority = _init_priority;                                                       \
+        new_task->i = 0;                                                                           \
+        new_task->x = 0;                                                                           \
+        new_task->y = 0;                                                                           \
+        new_task->z = 0;                                                                           \
+        new_task->waiting_for = -1;                                                                \
+        new_task->return_value = 0;                                                                \
+        new_task->has_env = 0;                                                                     \
+        new_task->completed = 0;                                                                   \
+        if (new_task->priority == 0)                                                               \
+            enqueue(&ready_queue_high, new_task);                                                  \
+        else                                                                                       \
+            enqueue(&ready_queue_low, new_task);                                                   \
     } while (0)
 
-#define worker_create(_worker_id)                                              \
-    do {                                                                       \
-        if (setjmp(sched_buf) == 0) {                                          \
-            worker_main(_worker_id);                                           \
-        }                                                                      \
+#define worker_create(_worker_id)                                                                  \
+    do {                                                                                           \
+        if (setjmp(sched_buf) == 0) {                                         \
+            worker_main(_worker_id);                                                               \
+        }                                                                                          \
     } while (0)
 
-#define worker_init(_worker_id)                                                \
-    do {                                                                       \
-        if (setjmp(workers[_worker_id]->tmp_env) == 0) {         \
-            longjmp(sched_buf, JMP_INIT);                                      \
-        }                                                                      \
+#define worker_init(_worker_id)                                                                    \
+    do {                                                                                           \
+        if (setjmp(workers[_worker_id]->tmp_env) == 0) {                                           \
+            longjmp(sched_buf, JMP_INIT);                                                          \
+        }                                                                                          \
     } while (0)
 
-#define worker_return(_val)                                                    \
-    do {                                                                       \
+#define worker_return(_val)                                                                        \
+    do {                                                                                           \
+        task_completed[CURRENT_TASK->id] = 1;                                                      \
+        task_return_values[CURRENT_TASK->id] = _val;                                               \
+        CURRENT_TASK->completed = 1;                                                               \
+        int n = waiting_queue.size;                                                                \
+        for (int k = 0; k < n; ++k) {                                                              \
+            struct tcb *t = dequeue(&waiting_queue);                                               \
+            if (t->waiting_for == CURRENT_TASK->id) {                                              \
+                put_task(t);                                                                       \
+            } else {                                                                               \
+                enqueue(&waiting_queue, t);                                                        \
+            }                                                                                      \
+        }                                                                                          \
+        workers[CURRENT_WORKER_ID]->has_job = 0;                                                   \
+        workers[CURRENT_WORKER_ID]->current_task = NULL;                                           \
+        allocate_task();                                                                           \
+        longjmp(sched_buf, JMP_RETURN);                                                            \
     } while (0)
 
-#define worker_yield()                                                         \
-    do {                                                                       \
-        sigset_t old_mask;                                                     \
-        sigprocmask(SIG_UNBLOCK, &tstp_mask, &old_mask);                       \
-        sigprocmask(SIG_SETMASK, &old_mask, NULL);                             \
+#define worker_yield()                                                                             \
+    do {                                                                                           \
+        sigset_t old_mask;                                                                         \
+        sigprocmask(SIG_UNBLOCK, &tstp_mask, &old_mask);                                           \
+        sigprocmask(SIG_SETMASK, &old_mask, NULL);                                                 \
+        sigprocmask(SIG_UNBLOCK, &alrm_mask, &old_mask);                                           \
+        sigprocmask(SIG_SETMASK, &old_mask, NULL);                                                 \
     } while (0)
 
-#define worker_join(_task_id)                                                  \
-    do {                                                                       \
+#define worker_join(_task_id)                                                                      \
+    do {                                                                                           \
+        if (task_completed[_task_id] == 1) {                                                       \
+            break;                                                                                 \
+        } else {                                                                                   \
+            CURRENT_TASK->waiting_for = (_task_id);                                                \
+            enqueue(&waiting_queue, CURRENT_TASK);                                                 \
+            struct tcb *t = take_task();                                                           \
+            if (t == NULL) {                                                                       \
+                workers[CURRENT_WORKER_ID]->has_job = 0;                                           \
+            }                                                                                      \
+            workers[CURRENT_WORKER_ID]->current_task = t;                                          \
+            longjmp(sched_buf, JMP_JOIN);                                                          \
+        }                                                                                          \
     } while (0)
-
 #endif // THREADTOOL

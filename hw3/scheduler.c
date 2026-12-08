@@ -5,10 +5,35 @@
 #include <sys/signal.h>
 #include <unistd.h>
 
-static struct tcb *take_task(void) {
+struct tcb *take_task(void) {
     if(ready_queue_high.head != NULL) return dequeue(&ready_queue_high);
-    if(ready_queue_low.head != NULL) return dequeue(&ready_queue_high);
+    if(ready_queue_low.head != NULL) return dequeue(&ready_queue_low);
     return NULL;
+}
+
+void allocate_task() {
+    // printf("here!!\n");
+    for(int i = 0; i < num_worker; ++i) {
+        if(workers[i]->has_job) continue;
+        else {
+            // printf("worker %d is available\n", i);
+            struct tcb *t = take_task();
+            if(t == NULL) {
+                // printf("no tasks\n");
+                break;
+            }
+            // printf("Allocating job to worker %d...\n", i);
+            workers[i]->current_task = t;
+            workers[i]->has_job = 1;
+        }
+    }
+    return;
+}
+void put_task(struct tcb* t) {
+    // printf("enqueue task %d...\n", t->id);
+    if(t->priority == 0) enqueue(&ready_queue_high, t); // high
+    else enqueue(&ready_queue_low, t);
+    return;
 }
 
 void assign_jmp_buf(jmp_buf *dest, jmp_buf *src) {
@@ -35,9 +60,17 @@ void sighandler(int signo) {
     // TODO:
     if (signo == SIGALRM) {
         printf("Caught SIGALRM\n");
-
+        alarm(timeslice);
+        longjmp(sched_buf, JMP_ALRM);
     } else if (signo == SIGTSTP) {
         printf("Caught SIGTSTP\n");
+        struct tcb* t = workers[CURRENT_WORKER_ID]->current_task;
+        t->priority = !t->priority;
+        put_task(t);
+        struct tcb* new_task = take_task();
+        if(new_task == NULL) workers[CURRENT_WORKER_ID]->has_job = 0;
+        workers[CURRENT_WORKER_ID]->current_task = new_task;
+        longjmp(sched_buf, JMP_TSTP);      
     }
 }
 
@@ -46,20 +79,25 @@ void sighandler(int signo) {
  */
 void scheduler() {
     // TODO:
-    int id = 0;
-    while(1) {
-        int worker_busy = 0;
-        for(int i = 0; i < num_worker; ++i) {
-            struct tcb *t = take();
-            if(t == NULL) break;
-            workers[i]->current_task = t;
-            workers[i]->has_job = 1;
-            CURRENT_TASK = t;
-            CURRENT_WORKER_ID = workers[i]->worker_id;
-        }
-        if(worker_busy == 0) {
-            printf("All tasks have completed. Exiting program.\n");
-            return;
+    switch (setjmp(sched_buf))
+    {
+    case 0:
+        allocate_task();
+        break;
+    default:
+        break;
+    }
+    // printf("CURRENT_WORKER_ID = %d\n", CURRENT_WORKER_ID);
+    for(int k = 1; k <= num_worker; ++k) {
+        int id = (CURRENT_WORKER_ID+k) % num_worker;
+        // printf("id = %d\n", id);
+        if(workers[id]->current_task != NULL) {
+            CURRENT_WORKER_ID = id;
+            CURRENT_TASK = workers[id]->current_task;
+            // printf("task type %d\n", CURRENT_TASK->type);
+            longjmp(workers[id]->tmp_env, JMP_START);
         }
     }
+    printf("All tasks have completed. Exiting program.\n");
+    exit(0);
 }

@@ -1,0 +1,15 @@
+Worker 0 created
+Task 0 created
+Task 1 created
+[Worker 0]Task 0 (Fibonacci): f(1) = 1
+[Worker 0]Task 0 (Fibonacci): f(2) = 1
+Caught SIGALRM
+[Worker 0]Task 0 (Fibonacci): f(3) = 2
+[Worker 0]Task 0 (Fibonacci): f(4) = 3
+Caught SIGALRM
+[Worker 0]Task 0 (Fibonacci): f(5) = 5
+[Worker 0]Task 1 (Factorial): 1! = 1
+Caught SIGALRM
+[Worker 0]Task 1 (Factorial): 2! = 2
+[Worker 0]Task 1 (Factorial): 3! = 6
+All tasks have completed. Exiting program.
