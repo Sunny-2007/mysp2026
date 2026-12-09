@@ -99,7 +99,8 @@ void worker_main(int worker_id) {
                 worker_join(b);
             }
             int sum = task_return_values[a] + task_return_values[b];
-            printf("[Worker %d]Task %d (Adder): target#%d + target#%d = %d\n", CURRENT_WORKER_ID, CURRENT_TASK->id, a, b, sum);     
+            printf("[Worker %d]Task %d (Adder): target#%d + target#%d = %d\n", CURRENT_WORKER_ID, CURRENT_TASK->id, a, b, sum);
+            sleep(1);     
             worker_return(sum);
         } else {
             fprintf(stderr, "Error: Unknown task type %d.\n",

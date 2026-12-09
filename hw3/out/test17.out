@@ -1,0 +1,34 @@
+Worker 0 created
+Worker 1 created
+Task 0 created
+Task 1 created
+Task 2 created
+Task 3 created
+Task 4 created
+Task 5 created
+[Worker 0]Task 0 (Adder): Waiting for target#1 value...
+[Worker 1]Task 1 (Adder): Waiting for target#2 value...
+[Worker 0]Task 2 (Adder): Waiting for target#3 value...
+[Worker 1]Task 3 (Adder): Waiting for target#4 value...
+[Worker 0]Task 4 (Adder): Waiting for target#5 value...
+[Worker 1]Task 5 (Factorial): 1! = 1
+[Worker 1]Task 5 (Factorial): 2! = 2
+[Worker 1]Task 5 (Factorial): 3! = 6
+[Worker 1]Task 5 (Factorial): 4! = 24
+[Worker 1]Task 5 (Factorial): 5! = 120
+[Worker 1]Task 5 (Factorial): 6! = 720
+[Worker 1]Task 5 (Factorial): 7! = 5040
+[Worker 1]Task 5 (Factorial): 8! = 40320
+[Worker 1]Task 5 (Factorial): 9! = 362880
+[Worker 1]Task 5 (Factorial): 10! = 3628800
+[Worker 0]Task 4 (Adder): Waiting for target#5 value...
+[Worker 0]Task 4 (Adder): target#5 + target#5 = 7257600
+[Worker 0]Task 3 (Adder): Waiting for target#4 value...
+[Worker 0]Task 3 (Adder): target#4 + target#4 = 14515200
+[Worker 0]Task 2 (Adder): Waiting for target#3 value...
+[Worker 0]Task 2 (Adder): target#3 + target#3 = 29030400
+[Worker 0]Task 1 (Adder): Waiting for target#2 value...
+[Worker 0]Task 1 (Adder): target#2 + target#2 = 58060800
+[Worker 0]Task 0 (Adder): Waiting for target#1 value...
+[Worker 0]Task 0 (Adder): target#1 + target#1 = 116121600
+All tasks have completed. Exiting program.
