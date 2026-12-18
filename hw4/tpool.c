@@ -32,17 +32,16 @@
  * worker never blocks waiting for soup (C5).
  */
 
-struct tpool* thead_pool[];
 
-void queue_init(OrderQueue *q) {
+void queue_init_order(OrderQueue *q) {
     q->head = NULL;
     q->tail = NULL;
     q->size = 0;
 }
 
-void enqueue(OrderQueue *q, Order *t) {
+void enqueue_order(OrderQueue *q, Order *o) {
     OrderQueueNode *node = malloc(sizeof(OrderQueueNode));
-    node->od = t;
+    node->od = o;
     node->next = NULL;
     if (q->tail == NULL) {
         q->head = node;
@@ -54,17 +53,50 @@ void enqueue(OrderQueue *q, Order *t) {
     q->size++;
 }
 
-Order *dequeue(OrderQueue *q) {
+Order *dequeue_order(OrderQueue *q) {
     if (q->head == NULL) return NULL;
     OrderQueueNode *temp = q->head;
-    struct tcb *t = temp->od;
+    Order *od = temp->od;
     q->head = q->head->next;
     if (q->head == NULL) {
         q->tail = NULL;
     }
     free(temp);
     q->size--;
-    return t;
+    return od;
+}
+
+void queue_init_job(JobQueue *q) {
+    q->head = NULL;
+    q->tail = NULL;
+    q->size = 0;
+}
+
+void enqueue_job(JobQueue *q, Job *j) {
+    JobQueueNode *node = malloc(sizeof(JobQueueNode));
+    node->jb = j;
+    node->next = NULL;
+    if (q->tail == NULL) {
+        q->head = node;
+        q->tail = node;
+    } else {
+        q->tail->next = node;
+        q->tail = node;
+    }
+    q->size++;
+}
+
+Job *dequeue_job(JobQueue *q) {
+    if (q->head == NULL) return NULL;
+    JobQueueNode *temp = q->head;
+    Job *jb = temp->jb;
+    q->head = q->head->next;
+    if (q->head == NULL) {
+        q->tail = NULL;
+    }
+    free(temp);
+    q->size--;
+    return jb;
 }
 
 struct tpool *tpool_init(int num_threads)

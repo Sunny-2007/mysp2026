@@ -37,6 +37,8 @@
  *   - a flag telling the threads to shut down
  */
 
+typedef struct { int o, i, n, s, t; } arg_t;
+
 typedef struct order_queue_node {
     Order *od;
     struct queue_node *next;
@@ -48,9 +50,37 @@ typedef struct {
     int size;
 } OrderQueue;
 
-void queue_init(OrderQueue *q);
-void enqueue(OrderQueue *q, Order *t);
-Order *dequeue(OrderQueue *q);
+typedef struct {
+    Order   *order;
+    Soup     soup;        // 一張 order 一份
+    Noodle  *noodles;     // 每碗一份
+    Topping *toppings;    // 每碗一份
+    int bowls_left;
+} order_ctx_t;
+
+typedef struct job {
+    order_ctx_t *ctx;
+    int bowl_id;
+} Job;
+
+typedef struct job_queue_node {
+    Job *jb;
+    struct queue_node *next;
+} JobQueueNode;
+
+typedef struct {
+    JobQueueNode *head;
+    JobQueueNode *tail;
+    int size;
+} JobQueue;
+
+void queue_init_order(OrderQueue *q);
+void enqueue_order(OrderQueue *q, Order *o);
+Order *dequeue_order(OrderQueue *q);
+
+void queue_init_job(JobQueue *q);
+void enqueue_job(JobQueue *q, Job *jb);
+Order *dequeu_job(JobQueue *q);
 
 typedef struct tpool{
     pthread_t* threads;
