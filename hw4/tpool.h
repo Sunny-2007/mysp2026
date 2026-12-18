@@ -14,7 +14,7 @@
 #define HW4_TPOOL_H
 
 #include "kitchen.h"
-
+#include <pthread.h>
 /*
  * TODO: Define any helper types you need. A suggested design uses an
  * order queue (main thread -> frontend) and a job queue (frontend ->
@@ -36,9 +36,31 @@
  *     knows when every covered order has been served
  *   - a flag telling the threads to shut down
  */
-struct tpool;
+
+typedef struct order_queue_node {
+    Order *od;
+    struct queue_node *next;
+} OrderQueueNode;
+
+typedef struct {
+    OrderQueueNode *head;
+    OrderQueueNode *tail;
+    int size;
+} OrderQueue;
+
+void queue_init(OrderQueue *q);
+void enqueue(OrderQueue *q, Order *t);
+Order *dequeue(OrderQueue *q);
+
+typedef struct tpool{
+    pthread_t* threads;
+    pthread_mutex_t tlock;
+}Tpool;
 
 /* Create 1 frontend thread and num_threads worker threads (1..32). */
+
+void* worker(void* job);
+
 struct tpool *tpool_init(int num_threads);
 
 /*

@@ -32,6 +32,41 @@
  * worker never blocks waiting for soup (C5).
  */
 
+struct tpool* thead_pool[];
+
+void queue_init(OrderQueue *q) {
+    q->head = NULL;
+    q->tail = NULL;
+    q->size = 0;
+}
+
+void enqueue(OrderQueue *q, Order *t) {
+    OrderQueueNode *node = malloc(sizeof(OrderQueueNode));
+    node->od = t;
+    node->next = NULL;
+    if (q->tail == NULL) {
+        q->head = node;
+        q->tail = node;
+    } else {
+        q->tail->next = node;
+        q->tail = node;
+    }
+    q->size++;
+}
+
+Order *dequeue(OrderQueue *q) {
+    if (q->head == NULL) return NULL;
+    OrderQueueNode *temp = q->head;
+    struct tcb *t = temp->od;
+    q->head = q->head->next;
+    if (q->head == NULL) {
+        q->tail = NULL;
+    }
+    free(temp);
+    q->size--;
+    return t;
+}
+
 struct tpool *tpool_init(int num_threads)
 {
     /*
@@ -39,6 +74,7 @@ struct tpool *tpool_init(int num_threads)
      * 1 frontend thread and num_threads worker threads (C1).
      */
     (void)num_threads;
+
     return NULL;
 }
 
