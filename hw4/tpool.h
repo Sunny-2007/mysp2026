@@ -15,6 +15,7 @@
 
 #include "kitchen.h"
 #include <pthread.h>
+#include <stdbool.h>
 /*
  * TODO: Define any helper types you need. A suggested design uses an
  * order queue (main thread -> frontend) and a job queue (frontend ->
@@ -37,11 +38,16 @@
  *   - a flag telling the threads to shut down
  */
 
+#define COOK_NOODLE 1
+#define CUT_TOPPING 2
+#define BREW_SOUP 3
+#define SERVE 4
+
 typedef struct { int o, i, n, s, t; } arg_t;
 
 typedef struct order_queue_node {
     Order *od;
-    struct queue_node *next;
+    struct order_queue_node *next;
 } OrderQueueNode;
 
 typedef struct {
@@ -50,22 +56,31 @@ typedef struct {
     int size;
 } OrderQueue;
 
+typedef struct{
+    Noodle  noodles;     // 每碗一份
+    Topping toppings;    // 每碗一份
+    bool noodles_check;
+    bool toppings_check;
+    bool claimed;
+}Checklist;
+
 typedef struct {
-    Order   *order;
+    Order   *order;    
     Soup     soup;        // 一張 order 一份
-    Noodle  *noodles;     // 每碗一份
-    Topping *toppings;    // 每碗一份
+    int soup_check;
     int bowls_left;
+    Checklist* checker;
 } order_ctx_t;
 
 typedef struct job {
     order_ctx_t *ctx;
+    int type;
     int bowl_id;
 } Job;
 
 typedef struct job_queue_node {
     Job *jb;
-    struct queue_node *next;
+    struct job_queue_node *next;
 } JobQueueNode;
 
 typedef struct {
@@ -80,17 +95,27 @@ Order *dequeue_order(OrderQueue *q);
 
 void queue_init_job(JobQueue *q);
 void enqueue_job(JobQueue *q, Job *jb);
-Order *dequeu_job(JobQueue *q);
+Job *dequeue_job(JobQueue *q);
 
 typedef struct tpool{
-    pthread_t* threads;
-    pthread_mutex_t tlock;
+    int shutdown; // 0:working; 1: shutdown
+    int orders_left;
+    int num_threads;
+    pthread_t frontend;
+    pthread_t* worker;
+    pthread_mutex_t lock;
+    pthread_cond_t worker_cond;
+    pthread_cond_t frontend_cond;
+    pthread_cond_t sync_cond;
+    OrderQueue order_queue;
+    JobQueue job_queue;
 }Tpool;
 
 /* Create 1 frontend thread and num_threads worker threads (1..32). */
 
-void* worker(void* job);
+void* worker(void* tp);
 
+void* frontend(void* tp);
 struct tpool *tpool_init(int num_threads);
 
 /*

@@ -19,3 +19,8 @@ vgcore.*
 *.swp
 *~
 .DS_Store
+
+
+error
+
+testcase*
